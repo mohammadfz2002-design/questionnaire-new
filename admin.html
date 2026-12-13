@@ -1,0 +1,49 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لوحة الإدارة</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--p:#0f8b8d;--p2:#12355b;--m:#5b7083;--ln:#d6e4ea}*{box-sizing:border-box}body{margin:0;font-family:Tajawal,Tahoma,sans-serif;background:#eef5f7;color:#17324d;line-height:1.7}
+main{max-width:1100px;margin:auto;padding:16px}h1{color:var(--p2);font-size:22px;margin:6px 0}h2{font-size:16px;color:var(--p2);margin:0 0 10px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}.k{background:#fff;border-radius:16px;padding:14px;box-shadow:0 6px 24px #12355b12}.k b{display:block;font-size:26px;color:var(--p)}.k span{font-size:13px;color:var(--m)}
+.c{background:#fff;border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 6px 24px #12355b12;overflow-x:auto}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}th{color:var(--m);font-weight:500}
+.br{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13.5px}.br span:first-child{width:130px;flex:none}.br i{display:block;height:12px;border-radius:7px;background:linear-gradient(90deg,var(--p),#3bb3b5)}.br em{font-style:normal;color:var(--m);font-size:12px}
+input,button{font:inherit}input{padding:10px 14px;border:1px solid var(--ln);border-radius:12px}button{border:0;border-radius:12px;padding:10px 18px;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-weight:700;cursor:pointer;margin:3px}button.s{background:#e8eff3;color:var(--p2)}
+.w{background:#fff3cd;border:1px solid #f1d27a;padding:10px 14px;border-radius:12px;margin:10px 0}.ok{background:#e3f6ec;border-color:#9bd6b5}code{background:#eef3f6;padding:2px 6px;border-radius:6px;font-size:12px;direction:ltr;display:inline-block}
+</style></head><body><main id="m"><h1>🩺 لوحة إدارة الاستبيان</h1>
+<div id="toast" style="font-weight:700;color:#0f8b8d"></div><div class="c" id="login"><h2>تسجيل الدخول</h2><input id="key" type="password" placeholder="ADMIN_KEY" style="min-width:260px"> <button onclick="go()">دخول</button><span id="err" style="color:#c0392b;margin-right:10px"></span></div>
+<div id="dash" hidden></div></main>
+<script>
+const EP="https://script.google.com/macros/s/AKfycbzWAYHQ9EPsXUwQM2y5y-G4qs_SOPd4BQHJ1t7VUeizzu2ocD6hT1FFk2oO7kbr5Yk/exec",COLS=["submission_id", "received_at", "client_time", "status", "collector_id", "collector_name", "mode", "device_hash", "fp_hash", "duration_sec", "flags", "user_agent", "consent", "age18", "west_bank", "D1", "D2", "D3", "D4", "D5", "D5a_student", "D5b_student_health", "D5c_work_health", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "OHIS1", "OHIS2", "OHIS3", "OHIS4", "F1", "F2", "F2_other", "F3", "F3_other", "F4", "F5", "F6", "F6_other", "CSS1", "CSS2", "CSS3", "CSS4", "CSS5", "CSS6", "CSS7", "CSS8", "CSS9", "CSS10", "CSS11", "CSS12", "IUS1", "IUS2", "IUS3", "IUS4", "IUS5", "IUS6", "IUS7", "IUS8", "IUS9", "IUS10", "IUS11", "IUS12", "SHAI1", "SHAI2", "SHAI3", "SHAI4", "SHAI5", "SHAI6", "SHAI7", "SHAI8", "SHAI9", "SHAI10", "SHAI11", "SHAI12", "SHAI13", "SHAI14", "SHAI15", "SHAI16", "SHAI17", "SHAI18", "OHIS_total", "CSS_total", "IUS_total", "SHAI_A", "SHAI_B", "SHAI_total"],NAMES={"ezzat": "عزت", "subhi": "صبحي", "nawal": "نوال", "razan": "رزان", "malak": "ملاك", "rita": "ريتا"};
+let ROWS=[],INFO={};const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const call=(o)=>fetch(EP,{method:'POST',body:JSON.stringify({...o,key:sessionStorage.k}),redirect:'follow'}).then(r=>r.json());
+async function go(deep){sessionStorage.k=sessionStorage.k&&!document.getElementById('key').value?sessionStorage.k:document.getElementById('key').value;
+  const e=document.getElementById('err');e.textContent='جارٍ التحميل…';
+  try{const j=await call({action:'all',deep:!!deep});if(!j.ok){e.textContent=j.code==='AUTH'?'المفتاح غير صحيح (أو لم يُغيَّر في Code.gs)':'خطأ: '+(j.msg||j.code);return}
+    ROWS=j.rows;INFO=j;document.getElementById('login').hidden=true;draw()}catch(x){e.textContent='تعذّر الاتصال بالخادم: '+x}}
+const cnt=(a,f)=>{const o={};a.forEach(r=>{const k=f(r);if(k!==undefined&&k!=='')o[k]=(o[k]||0)+1});return o};
+const bars=(t,o)=>{const e=Object.entries(o).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...e.map(x=>x[1]));return`<div class="c"><h2>${t}</h2>${e.map(([k,v])=>`<div class="br"><span>${esc(k)}</span><i style="width:${v/mx*55}%"></i><b>${v}</b></div>`).join('')||'لا بيانات'}</div>`};
+const avg=a=>{a=a.filter(x=>x!==''&&x!==undefined&&!isNaN(x));return a.length?(a.reduce((s,x)=>s+ +x,0)/a.length).toFixed(1):'-'};
+function draw(){const C=ROWS.filter(r=>r.status==='Completed'),today=new Date().toISOString().slice(0,10),T=r=>(r.received_at||'').slice(0,10);
+  const fl=C.filter(r=>r.flags).length,names=Object.values(NAMES).concat(['غير محدد']);
+  const ct=names.map(n=>{const a=ROWS.filter(r=>(r.collector_name||'غير محدد')===n),c=a.filter(r=>r.status==='Completed');return[n,c.length,c.filter(r=>T(r)===today).length,a.length-c.length,c.filter(r=>r.flags).length,avg(c.map(r=>r.duration_sec/60))]});
+  const bad=INFO.counts&&(INFO.counts.responses_sheet!==INFO.counts.records);
+  const base=location.href.replace(/admin\.html.*$/,'index.html');
+  document.getElementById('dash').hidden=false;document.getElementById('dash').innerHTML=`
+  <div class="w ${bad?'':'ok'}">${bad?`⚠ عدم تطابق: الجدول الرئيسي ${INFO.counts.responses_sheet} سجل مقابل ${INFO.counts.records} في النسخ الاحتياطية. اضغط «إعادة بناء الجدول من النسخ الاحتياطية».`:`✓ سلامة البيانات: ${INFO.counts.records} سجل — الجدول الرئيسي ${INFO.counts.responses_sheet} — مصدر القراءة: ${INFO.source}`}</div>
+  <div class="g"><div class="k"><b>${C.length}</b><span>ردود مكتملة</span></div><div class="k"><b>${ROWS.length-C.length}</b><span>خرجوا عند الفرز / رفضوا</span></div><div class="k"><b>${C.filter(r=>T(r)===today).length}</b><span>مكتملة اليوم</span></div><div class="k"><b>${avg(C.map(r=>r.duration_sec/60))}</b><span>متوسط المدة (دقيقة)</span></div><div class="k"><b>${fl}</b><span>ردود تحتاج مراجعة</span></div></div>
+  <div class="c"><h2>أداء جامعي البيانات</h2><table><tr><th>الاسم</th><th>ردود مكتملة</th><th>اليوم</th><th>خرجوا/رفضوا</th><th>تحتاج مراجعة</th><th>متوسط المدة (د)</th></tr>${ct.map(x=>'<tr>'+x.map((v,i)=>i?`<td>${v}</td>`:`<td><b>${v}</b></td>`).join('')+'</tr>').join('')}</table></div>
+  <div class="cols">${bars('الردود المكتملة لكل جامع',Object.fromEntries(ct.map(x=>[x[0],x[1]])))}${bars('الردود حسب المحافظة',cnt(C,r=>r.D7))}${bars('الجنس',cnt(C,r=>r.D2))}${bars('الحالة الاجتماعية',cnt(C,r=>r.D3))}${bars('المستوى التعليمي',cnt(C,r=>r.D4))}${bars('الوضع الوظيفي',cnt(C,r=>r.D5))}${bars('الدخل الشهري',cnt(C,r=>r.D6))}${bars('الفئات العمرية',cnt(C,r=>{const a=+r.D1;return a?a<25?'18–24':a<35?'25–34':a<45?'35–44':a<55?'45–54':'55+':''}))}${bars('تكرار البحث الصحي (30 يومًا)',cnt(C,r=>r.F1))}${bars('حالة المشاركات',cnt(ROWS,r=>r.status))}${bars('الردود حسب اليوم',cnt(C,T))}</div>
+  <div class="c"><h2>متوسط الدرجات</h2><table><tr><th>OHIS (4–20)</th><th>CSS-12 (12–60)</th><th>IUS-12 (12–60)</th><th>SHAI (0–54)</th></tr><tr><td>${avg(C.map(r=>r.OHIS_total))}</td><td>${avg(C.map(r=>r.CSS_total))}</td><td>${avg(C.map(r=>r.IUS_total))}</td><td>${avg(C.map(r=>r.SHAI_total))}</td></tr></table></div>
+  <div class="c"><h2>تنزيل البيانات (مستقل عن صفحة Google Sheet)</h2><button onclick="xl()">⬇ Excel كامل</button><button class="s" onclick="csv()">CSV</button><button class="s" onclick="js()">JSON خام</button><button class="s" onclick="go(true)">قراءة عميقة من Drive</button><button class="s" onclick="rb()">إعادة بناء الجدول من النسخ الاحتياطية</button></div>
+  <div class="c"><h2>روابط جامعي البيانات</h2><table><tr><th>الاسم</th><th>رابط المشاركين</th><th>رابط جهاز الباحث المشترك</th></tr>${Object.entries(NAMES).map(([k,n])=>`<tr><td><b>${n}</b></td><td><code>${base}?c=${k}</code></td><td><code>${base}?c=${k}&shared=1</code></td></tr>`).join('')}</table></div>`}
+const flat=()=>ROWS.map(r=>{const o={};COLS.forEach(c=>o[c]=r[c]===undefined?'':r[c]);return o});
+const stamp=()=>new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
+function dl(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()}
+function xl(){const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(flat(),{header:COLS}),'Responses');
+  XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(ROWS.map(r=>({submission_id:r.submission_id,json:JSON.stringify(r)}))),'Raw_JSON');XLSX.writeFile(w,'survey_full_'+stamp()+'.xlsx')}
+function csv(){const w=XLSX.utils.json_to_sheet(flat(),{header:COLS});dl(new Blob(['\ufeff'+XLSX.utils.sheet_to_csv(w)],{type:'text/csv'}),'survey_'+stamp()+'.csv')}
+function js(){dl(new Blob([JSON.stringify(ROWS,null,1)],{type:'application/json'}),'survey_raw_'+stamp()+'.json')}
+async function rb(){if(!window._rb){window._rb=1;document.getElementById('toast').textContent='اضغط الزر مرة ثانية لتأكيد إعادة البناء';setTimeout(()=>window._rb=0,6000);return}window._rb=0;const j=await call({action:'rebuild'});document.getElementById('toast').textContent=j.ok?'أُعيد بناء '+j.rebuilt+' سجل':'فشل: '+(j.msg||j.code);go()}
+if(sessionStorage.k)go();
+</script></body></html>
